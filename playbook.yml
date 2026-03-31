@@ -1,0 +1,82 @@
+---
+# Playbook Ansible - Ejercicio 3
+# Configuración básica de la VM
+
+- name: Configuración básica de la VM DevOps
+  hosts: devops
+  become: yes
+  
+  vars:
+    nuevo_usuario: devopsuser
+    carpeta_home: proyecto_devops
+    archivo_test: bienvenida.txt
+    
+  tasks:
+    # Tarea 1: Crear un usuario nuevo
+    - name: Crear usuario {{ nuevo_usuario }}
+      user:
+        name: "{{ nuevo_usuario }}"
+        state: present
+        shell: /bin/bash
+        create_home: yes
+        groups: sudo
+        append: yes
+      tags: usuario
+
+    # Tarea 2: Crear una carpeta en el home del usuario
+    - name: Crear carpeta {{ carpeta_home }} en el home del usuario
+      file:
+        path: "/home/{{ nuevo_usuario }}/{{ carpeta_home }}"
+        state: directory
+        owner: "{{ nuevo_usuario }}"
+        group: "{{ nuevo_usuario }}"
+        mode: '0755'
+      tags: carpeta
+
+    # Tarea 3: Crear un fichero dentro de la carpeta
+    - name: Crear fichero {{ archivo_test }} dentro de la carpeta
+      copy:
+        content: |
+          Bienvenido al proyecto DevOps!
+          Usuario: {{ nuevo_usuario }}
+          Fecha de creación: {{ ansible_date_time.iso8601 }}
+          Hostname: {{ ansible_hostname }}
+          IP: {{ ansible_all_ipv4_addresses | join(', ') }}
+        dest: "/home/{{ nuevo_usuario }}/{{ carpeta_home }}/{{ archivo_test }}"
+        owner: "{{ nuevo_usuario }}"
+        group: "{{ nuevo_usuario }}"
+        mode: '0644'
+      tags: archivo
+
+    # Tarea 4: Instalar nginx
+    - name: Actualizar cache de apt
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+      tags: nginx
+
+    - name: Instalar nginx
+      apt:
+        name: nginx
+        state: present
+      tags: nginx
+
+    - name: Asegurar que nginx está ejecutándose
+      service:
+        name: nginx
+        state: started
+        enabled: yes
+      tags: nginx
+
+    # Tarea adicional: Verificación
+    - name: Mostrar información del sistema
+      debug:
+        msg: |
+          ✅ Configuración completada exitosamente!
+          - Usuario creado: {{ nuevo_usuario }}
+          - Carpeta creada: /home/{{ nuevo_usuario }}/{{ carpeta_home }}
+          - Archivo creado: {{ archivo_test }}
+          - Nginx instalado y ejecutándose
+          - Hostname: {{ ansible_hostname }}
+          - IP: {{ ansible_default_ipv4.address }}
+      tags: info
